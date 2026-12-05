@@ -7,6 +7,8 @@
 #define FNT_MONO_TEXTURE_RESOLUTION FNT_MONO_TEXTURE_WIDTH*FNT_MONO_TEXTURE_HEIGHT
 #define FNT_MONO_NUM_TEXTURES       4
 
+#define FNT_MONO_TEXT_MAX_LENGTH    128
+
 static char g_fnt_mono_char[FNT_MONO_CHAR_HEIGHT*FNT_MONO_MAX_CHARACTERS] = {
     0,126,114,114,114,114,126,0, /* 0 */
     0,120,56,56,56,56,56,0,      /* 1 */
@@ -155,147 +157,127 @@ uint8_t FntMono_getCharCode(char _char_code) {
 }
 
 void FntMono_PutChar(
-    int _x
-    ,int _y
-    ,char _character
-    ,uint8_t _texture
-    ,uint16_t _properties
+    int _x,
+    int _y,
+    char _character,
+    uint8_t _texture,
+    uint16_t _properties
 ){
-    int offset,by;
-    uint8_t getbyte;
-    uint8_t offset_texture;
-    bool is_bold = (_properties & FNT_MONO_PROPERTY_BOLD) == FNT_MONO_PROPERTY_BOLD;
-    bool is_inverted = (_properties & FNT_MONO_PROPERTY_INVERTED) == FNT_MONO_PROPERTY_INVERTED;
+    uint8_t char_code;
+    uint8_t row;
+    uint8_t col;
+    uint8_t bits;
+    uint8_t color;
 
-    uint8_t char_code = FntMono_getCharCode(_character);
+    const uint8_t *glyph;
+    const uint8_t *texture;
 
-    offset_texture = _texture*FNT_MONO_TEXTURE_RESOLUTION;
-    offset = char_code*FNT_MONO_CHAR_HEIGHT;
+    if (_texture >= FNT_MONO_NUM_TEXTURES) {
+        return;
+    }
 
- 
-    if(!is_inverted){
-          for(by=0;by<FNT_MONO_CHAR_HEIGHT;by++,offset++)
-          {
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&128)!=0)
-           {
-            Graphics_PutPixel(_x,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+1,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&64)!=0) 
-           {
-            Graphics_PutPixel(_x+1,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+2,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&32)!=0) 
-           { 
-            Graphics_PutPixel(_x+2,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+3,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&16)!=0) 
-           { 
-            Graphics_PutPixel(_x+3,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+4,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&8)!=0) 
-           { 
-            Graphics_PutPixel(_x+4,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+5,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&4)!=0) 
-           { 
-            Graphics_PutPixel(_x+5,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+6,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&2)!=0) 
-           { 
-            Graphics_PutPixel(_x+6,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&1)!=0) 
-           {
-            Graphics_PutPixel(_x+7,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+8,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-          }
-         }
-         else
-         {
-          for(by=0;by<FNT_MONO_CHAR_HEIGHT;by++,offset++)
-          {
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&1)!=0) 
-           {
-            Graphics_PutPixel(_x,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&2)!=0) 
-           { 
-            Graphics_PutPixel(_x+1,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&4)!=0) 
-           { 
-            Graphics_PutPixel(_x+2,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&8)!=0) 
-           { 
-            Graphics_PutPixel(_x+3,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&16)!=0) 
-           { 
-            Graphics_PutPixel(_x+4,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&32)!=0) 
-           {
-            Graphics_PutPixel(_x+5,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&64)!=0) 
-           {
-            Graphics_PutPixel(_x+6,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-           getbyte = g_fnt_mono_char[offset];
-           if ((getbyte&128)!=0) 
-           { 
-            Graphics_PutPixel(_x+7,_y+by,g_fnt_mono_texture[offset_texture]);
-            if(is_bold) Graphics_PutPixel(_x+7,_y+by+1,g_fnt_mono_texture[offset_texture]);
-           }
-           offset_texture++;
-        
-          }
-        
+    char_code = FntMono_getCharCode(_character);
+
+    glyph = &g_fnt_mono_char[
+        char_code * FNT_MONO_CHAR_HEIGHT
+    ];
+
+    texture = &g_fnt_mono_texture[
+        _texture * FNT_MONO_TEXTURE_RESOLUTION
+    ];
+
+    for (row = 0; row < 8; row++) {
+
+        bits = glyph[row];
+
+        for (col = 0; col < 8; col++) {
+
+            uint8_t mask = 0x80 >> col;
+
+            if (_properties & FNT_MONO_PROPERTY_INVERTED) {
+                mask = 1 << col;
+            }
+
+            if ((bits & mask) == 0) {
+                continue;
+            }
+
+            color = texture[row * 8 + col];
+
+            Graphics_PutPixel(
+                _x + col,
+                _y + row,
+                color
+            );
+
+            if (_properties & FNT_MONO_PROPERTY_BOLD) {
+
+                Graphics_PutPixel(
+                    _x + col + 1,
+                    _y + row + 1,
+                    color
+                );
+            }
         }
     }
+    
+}
+
+void FntMono_DrawText(
+    int _x,
+    int _y,
+    uint8_t _texture,
+    uint16_t _properties,
+    const char *_format,
+    ...
+){
+    char buffer[FNT_MONO_TEXT_MAX_LENGTH];
+
+    va_list args;
+    int x, y;
+    const char *ptr;
+
+    if (_format == NULL) {
+        return;
+    }
+
+    va_start(args, _format);
+    vsprintf(buffer, _format, args);
+    va_end(args);
+
+    x = _x;
+    y = _y;
+
+    ptr = buffer;
+
+    while (*ptr != '\0') {
+
+        if (*ptr == '\n') {
+
+            x = _x;
+            y += FNT_MONO_CHAR_HEIGHT;
+
+        } else if (*ptr == '\r') {
+
+            x = _x;
+
+        } else if (*ptr == '\t') {
+
+            x += FNT_MONO_TEXTURE_WIDTH * 4;
+
+        } else {
+
+            FntMono_PutChar(
+                x,
+                y,
+                *ptr,
+                _texture,
+                _properties
+            );
+
+            x += FNT_MONO_TEXTURE_WIDTH;
+        }
+
+        ptr++;
+    }
+}

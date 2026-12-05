@@ -17,3 +17,4 @@
 #include "BASE\PATH.H"
 #include "BASE\LOG.H"
 #include "BASE\POINT.H"
+#include "BASE\SYSTEM.H"

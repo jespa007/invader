@@ -7,6 +7,7 @@
 
 
 typedef enum ModeXCommandType {
+    MODEX_COMMAND_PIXEL,
     MODEX_COMMAND_BLOCK,
     MODEX_COMMAND_SPRITE
 } ModeXCommandType;
@@ -18,6 +19,7 @@ typedef struct ModeXCommand {
     Rect src_rect;
 
     uint8_t transparent_color;
+    uint8_t color;
 
     const Surface *surface;
 } ModeXCommand;
@@ -48,7 +50,6 @@ struct{
     ModeXPage       draw_page;
     bool            initialized;
 }g_modex;
-
 
 
 #define MODEX_Y_OFFSET(y) \
@@ -125,6 +126,21 @@ static bool ModeX_ClipCommand(ModeXCommand *_command){
     _command->dst_rect.width = (uint16_t)w;
     _command->dst_rect.height = (uint16_t)h;
     return true;
+}
+
+// Draw individual pixels
+static void ModeX_DrawPixelCommand(
+    const ModeXCommand *_command,
+    uint16_t _page_offset
+){
+    uint16_t offset;
+
+    offset = _page_offset
+        + (uint16_t)_command->dst_rect.y * 80
+        + ((uint16_t)_command->dst_rect.x >> 2);
+
+    *((uint8_t far *)MK_FP(0xA000, offset)) =
+        _command->color;
 }
 
 // Plane mask is selected by Graphics_Update, not by individual pixels.
@@ -310,7 +326,7 @@ void ModeX_ClearPage(ModeXPage _page, uint8_t _color){
     }
 }
 
-void ModeX_PutPixel(ModeXPage page, int16_t x, int16_t y, uint8_t color){
+void ModeX_PutPixelX(ModeXPage page, int16_t x, int16_t y, uint8_t color){
     uint16_t offset_segment;
 
     VgaRegs_MaskPlanes(1 << (x & 3));
@@ -329,7 +345,7 @@ void ModeX_PutPixel(ModeXPage page, int16_t x, int16_t y, uint8_t color){
     }
 }
 
-
+/*
 bool ModeX_LoadRawImage(
     ModeXPage _page
     ,int16_t _x
@@ -349,14 +365,14 @@ bool ModeX_LoadRawImage(
 
  for(y=_y;(!feof(file)) && y<_y+_image_height;y++){
   for(x=_x;(!feof(file)) && x<_x+_image_width;x++) {
-    ModeX_PutPixel(_page, x,y,fgetc(file));
+    ModeX_PutPixelX(_page, x,y,fgetc(file));
   }
  }
 
  fclose(file);
 
  return true;
-}
+}*/
 
 uint8_t ModeX_GetPixel(ModeXPage page, int16_t x, int16_t y) {
     uint16_t offset_segment;
@@ -466,9 +482,38 @@ void ModeX_Clear(uint8_t _color){
     );
 }
 
+bool ModeX_PutPixel(int _x, int _y, uint8_t _color) {
+    ModeXCommand *command = NULL;
+    Point dst = {0};
+    dst.x = _x;
+    dst.y = _y;    
+
+    if(!g_modex.initialized ||
+       g_modex.command_count >= MODEX_MAX_COMMANDS){
+        return false;
+    }
+
+    if(dst.x < 0 || dst.x >= g_modex.width ||
+       dst.y < 0 || dst.y >= g_modex.height){
+        return false;
+    }
+
+    command = &g_modex.commands[g_modex.command_count++];
+
+    command->type = MODEX_COMMAND_PIXEL;
+    command->dst_rect.x = dst.x;
+    command->dst_rect.y = dst.y;
+    command->dst_rect.width = 1;
+    command->dst_rect.height = 1;
+    command->color = _color;
+
+    return true;
+}
+
 bool ModeX_PutBlock(
-    Point _dst,Rect _src,
-    const Surface *_surface
+    Point _dst
+    ,Rect _src
+    ,const Surface *_surface
 ){
     return ModeX_Queue(
         MODEX_COMMAND_BLOCK,
@@ -493,6 +538,7 @@ bool ModeX_PutSprite(
     );
 }
 
+
 void ModeX_Update(void){
     uint8_t plane;
     uint16_t i;
@@ -505,9 +551,28 @@ void ModeX_Update(void){
     page_offset = ModeX_GetPageOffset(g_modex.draw_page);
 
     for(plane = 0; plane < 4; ++plane){
+
         VgaRegs_MaskPlanes((uint8_t)(1U << plane));
         for(i = 0; i < g_modex.command_count; ++i){
-            ModeX_DrawCommandPlane(&g_modex.commands[i], plane, page_offset);
+
+            ModeXCommand *command = &g_modex.commands[i];
+
+            if(command->type == MODEX_COMMAND_PIXEL){
+
+                if((command->dst_rect.x & 3) == plane){
+                    ModeX_DrawPixelCommand(
+                        command,
+                        page_offset
+                    );
+                }
+
+            }else{
+                ModeX_DrawCommandPlane(
+                    command,
+                    plane,
+                    page_offset
+                );
+            }
         }
     }
     VgaRegs_EnableAllPlanes();

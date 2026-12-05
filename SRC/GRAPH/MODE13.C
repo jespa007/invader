@@ -41,6 +41,22 @@ Surface * Mode13_GetSurface(){
     return g_mode13_surface;
 }
 
+void Mode13_PutPixel(
+    int _x
+    ,int _y
+    ,int8_t _color
+){
+    int despl = (_y<<8)+(_y<<6)+_x; // 320*y+x
+
+    asm{
+        mov ax, VIDEO_SEGMENT
+        mov es, ax
+        mov di, despl
+        mov al, _color
+        mov es:[di], al
+    }
+}
+
 void Mode13_PutBlock(
     int _x,int _y
     ,uint8_t far * _block

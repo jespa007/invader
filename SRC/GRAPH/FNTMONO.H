@@ -15,4 +15,13 @@ void FntMono_PutChar(
     ,uint16_t _properties
 );
 
+void FntMono_DrawText(
+    int _x,
+    int _y,
+    uint8_t _texture,
+    uint16_t _properties,
+    const char *_format,
+    ...
+);
+
 #endif

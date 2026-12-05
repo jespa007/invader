@@ -59,18 +59,7 @@ void Graphics_SetPalette(uint8_t far * _palette,uint8_t _start,uint8_t _end){
 }
 
 void Graphics_PutPixel(int _x, int _y, uint8_t _color){
-
-    /*Mode13
-
- int despl = (_y<<8)+(_y<<6)+_x; // 320*y+x
-
- asm{
-        mov ax, VIDEO_SEGMENT
-        mov es, ax
-        mov di, despl
-        mov al, _color
-        mov es:[di], al
-    }*/
+    ModeX_PutPixel(_x,_y,_color);
 }
 
 void Graphics_PutBlock(Point _dst,Rect _src,  const Surface * _surface) {

@@ -29,23 +29,16 @@ uint16_t    ModeX_GetPageOffset(ModeXPage _page);
 
 void        ModeX_ClearPage(ModeXPage _page, uint8_t _color);
 void        ModeX_ClearAllVRAM(uint8_t color);
-void        ModeX_PutPixel(ModeXPage _page, int16_t _x,int16_t _y,uint8_t _color);
-uint8_t     ModeX_GetPixel(ModeXPage _page, int16_t _x, int16_t _y);
-bool        ModeX_LoadRawImage(ModeXPage _page,int16_t _x,int16_t _y,char *_filename,uint16_t _image_width ,uint16_t _image_height);
+void        ModeX_PutPixelX(ModeXPage _page, int16_t _x,int16_t _y,uint8_t _color);
+uint8_t     ModeX_GetPixelX(ModeXPage _page, int16_t _x, int16_t _y);
+//bool        ModeX_LoadRawImage(ModeXPage _page,int16_t _x,int16_t _y,char *_filename,uint16_t _image_width ,uint16_t _image_height);
+
+// ModeX render built-in
 void        ModeX_Begin(void);
 void        ModeX_Clear(uint8_t _color);
-
-
-bool ModeX_PutBlock(
-   Point _dst,Rect _src,
-    const Surface *_surface
-);
-
-bool ModeX_PutSprite(
-    Point _dst,Rect _src,
-    const Surface *_surface,
-    uint8_t _transparent_color
-);
+bool        ModeX_PutPixel(int _x, int _y, uint8_t _color);
+bool        ModeX_PutBlock(Point _dst,Rect _src,const Surface *_surface);
+bool        ModeX_PutSprite(Point _dst,Rect _src, const Surface *_surface,uint8_t _transparent_color);
 
 void        ModeX_Flush();
 
