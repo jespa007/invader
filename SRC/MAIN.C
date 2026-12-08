@@ -1,5 +1,10 @@
 #include "INVADER.H"
 
+#define DEG2RAD(x) ((x) * M_PI / 180.0)
+
+#define MAX_SPRITES                 100
+#define VELOCITY		            5
+
 #define SPRITE_IMAGE_WIDTH         320
 #define SPRITE_IMAGE_HEIGHT        200
 
@@ -30,25 +35,43 @@
 #define TILE_HEIGHT                 32
 #define TILESET_WIDTH               (TILESET_IMAGE_WIDTH/TILE_WIDTH)
 
-#define MAX_SFRAMES                 4
+#define MAX_SFRAMES                 5
 
 #define TILEMAP_WIDTH               7
 #define TILEMAP_HEIGHT              7
 
 typedef struct{
+    Rect    *sframe[MAX_SFRAMES];
+    uint8_t max_sframes;
+}SpriteClip;
+
+
+typedef struct{
     Point position;
     Point delta;
-    Rect *sframe[MAX_SFRAMES];
+    SpriteClip *sprite_clip;
     uint8_t current_sframe;
 }Sprite;
 
+
+typedef struct {
+    uint32_t clear_queue_ticks;// clear + submit tiles/sprites
+    uint32_t render_ticks;// four-pass modex renderings
+    uint32_t present_ticks;// page flit and retrace wait
+    uint32_t frame_ticks;
+    uint32_t frames;
+} GraphicsProfile;        
+
+
 static Rect sframes[SFRAMES_8X8_MAX+SFRAMES_16X16_MAX+SFRAMES_32X32_MAX+SFRAMES_64X64_MAX] = {0};
+
+
 
 int main(void){
     Buffer *palette = NULL;
     Surface *surface_tileset = NULL;
     Surface *surface_sprites = NULL;
-
+    GraphicsProfile profile = {0};
     Rect tiles[TILES_MAX] = {0};
     Rect *rect_it = NULL;
 
@@ -137,46 +160,113 @@ int main(void){
         LOG_ERROR("Cannot initialize graphics or load sprite sheets");
     }else{
 
-        Sprite sprites []= {
-            // bullet
-            {{0,100},{0,0},{&sframes[0],NULL,NULL,NULL},0}
-            // ship
-            ,{{30,100+30},{0,0},{&sframes[SFRAMES_8X8_MAX+12],NULL,NULL,NULL},0}
-            // big explosion
-            ,{{50,100+50},{0,0},{&sframes[SFRAMES_8X8_MAX+SFRAMES_16X16_MAX],NULL,NULL,NULL},0}
-        };
-
-        int max_sprites = sizeof(sprites)/sizeof(Sprite);
-
         tick_t fps_start;
         tick_t fps_now;
 
+
         uint32_t fps_frames = 0;
         uint32_t fps_value = 0;
-        tick_t clear_and_queue_ticks = 0;
-        tick_t render_ticks = 0;
-        tick_t present_ticks = 0;
-        tick_t font_ticks = 0;        
+
+        SpriteClip sprite_clips []= {
+            // enemy bullets
+            {{&sframes[0],&sframes[1],NULL,NULL,NULL},2}
+            // shoot
+            ,{{&sframes[2],NULL,NULL,NULL,NULL},1}
+            ,{{&sframes[3],NULL,NULL,NULL,NULL},1}
+            ,{{&sframes[4],NULL,NULL,NULL,NULL},1}
+            // boss hit point
+            ,{{&sframes[5],NULL,NULL,NULL,NULL},1}
+            // shoot
+            ,{{&sframes[SFRAMES_8X8_MAX+0],NULL,NULL,NULL,NULL},1}
+            ,{{&sframes[SFRAMES_8X8_MAX+1],&sframes[SFRAMES_8X8_MAX+2],NULL,NULL,NULL},2}
+            ,{{&sframes[SFRAMES_8X8_MAX+3],NULL,NULL,NULL,NULL},1}
+            // impact
+            ,{{&sframes[SFRAMES_8X8_MAX+4],&sframes[SFRAMES_8X8_MAX+5],&sframes[SFRAMES_8X8_MAX+6],NULL,NULL},3}
+            // explosion
+            ,{{&sframes[SFRAMES_8X8_MAX+7],&sframes[SFRAMES_8X8_MAX+8],&sframes[SFRAMES_8X8_MAX+9],&sframes[SFRAMES_8X8_MAX+10],NULL},4}
+            // hero
+            ,{{&sframes[SFRAMES_8X8_MAX+11],&sframes[SFRAMES_8X8_MAX+12],&sframes[SFRAMES_8X8_MAX+13],NULL,NULL},3}
+            // turbo
+            ,{{&sframes[SFRAMES_8X8_MAX+14],&sframes[SFRAMES_8X8_MAX+15],NULL,NULL,NULL},2}
+            // capsule
+            ,{{&sframes[SFRAMES_8X8_MAX+16],NULL,NULL,NULL,NULL},1}
+            // capsule destroy
+            ,{{&sframes[SFRAMES_8X8_MAX+17],NULL,NULL,NULL,NULL},1}
+            // metheorit
+            ,{{&sframes[SFRAMES_8X8_MAX+18],NULL,NULL,NULL,NULL},1}
+            // metheorit destroy
+            ,{{&sframes[SFRAMES_8X8_MAX+19],NULL,NULL,NULL,NULL},1}
+            // powerup item
+            ,{{&sframes[SFRAMES_8X8_MAX+20],NULL,NULL,NULL,NULL},1}
+            // speed item
+            ,{{&sframes[SFRAMES_8X8_MAX+21],NULL,NULL,NULL,NULL},1}
+            // bomb item
+            ,{{&sframes[SFRAMES_8X8_MAX+22],NULL,NULL,NULL,NULL},1}
+            // enemy 1
+            ,{{&sframes[SFRAMES_8X8_MAX+23],&sframes[SFRAMES_8X8_MAX+24],&sframes[SFRAMES_8X8_MAX+25],NULL,NULL},3}
+            // enemy 2
+            ,{{&sframes[SFRAMES_8X8_MAX+26],&sframes[SFRAMES_8X8_MAX+27],&sframes[SFRAMES_8X8_MAX+28],NULL,NULL},3}
+            // enemy 3
+            ,{{&sframes[SFRAMES_8X8_MAX+29],&sframes[SFRAMES_8X8_MAX+30],&sframes[SFRAMES_8X8_MAX+31],NULL,NULL},3}
+            // enemy 4
+            ,{{&sframes[SFRAMES_8X8_MAX+32],&sframes[SFRAMES_8X8_MAX+33],&sframes[SFRAMES_8X8_MAX+34],NULL,NULL},3}
+            // enemy 5
+            ,{{&sframes[SFRAMES_8X8_MAX+35],&sframes[SFRAMES_8X8_MAX+36],&sframes[SFRAMES_8X8_MAX+37],&sframes[SFRAMES_8X8_MAX+38],&sframes[SFRAMES_8X8_MAX+39]},5}
+            // enemy 6
+            ,{{&sframes[SFRAMES_8X8_MAX+40],&sframes[SFRAMES_8X8_MAX+41],NULL,NULL,NULL},2}
+            // enemy 7
+            ,{{&sframes[SFRAMES_8X8_MAX+42],&sframes[SFRAMES_8X8_MAX+43],&sframes[SFRAMES_8X8_MAX+44],&sframes[SFRAMES_8X8_MAX+45],NULL},4}
+            // enemy 8
+            ,{{&sframes[SFRAMES_8X8_MAX+46],NULL,NULL,NULL,NULL},1}
+            // enemy 9
+            ,{{&sframes[SFRAMES_8X8_MAX+47],NULL,NULL,NULL,NULL},1}
+            // enemy 10
+            ,{{&sframes[SFRAMES_8X8_MAX+48],NULL,NULL,NULL,NULL},1}
+            // enemy 11
+            ,{{&sframes[SFRAMES_8X8_MAX+49],NULL,NULL,NULL,NULL},1}
+            // enemy 12
+            ,{{&sframes[SFRAMES_8X8_MAX+50],&sframes[SFRAMES_8X8_MAX+51],&sframes[SFRAMES_8X8_MAX+52],&sframes[SFRAMES_8X8_MAX+53],NULL},4}
+            // enemy 13
+            ,{{&sframes[SFRAMES_8X8_MAX+54],NULL,NULL,NULL,NULL},1}
+            // enemy 14
+            ,{{&sframes[SFRAMES_8X8_MAX+55],&sframes[SFRAMES_8X8_MAX+56],&sframes[SFRAMES_8X8_MAX+57],&sframes[SFRAMES_8X8_MAX+58],NULL},4}
+
+            // big explosion
+            ,{{&sframes[SFRAMES_8X8_MAX+SFRAMES_16X16_MAX],NULL,NULL,NULL},1}
+        };
+
+        int max_sprite_clips = sizeof(sprite_clips)/sizeof(sprite_clips[0]);
+
+        Sprite sprites[MAX_SPRITES] = {0};
+
+        for(i=0; i < MAX_SPRITES;i++){
+            Sprite *sprite = sprites + i;
+
+            sprite->position.x = Rand_One()*SCREEN_WIDTH;
+            sprite->position.y = Rand_One()*SCREEN_HEIGHT;
+            sprite->delta.x = cos(DEG2RAD(Rand_One()*360.0f))*VELOCITY;
+            sprite->delta.y = sin(DEG2RAD(Rand_One()*360.0f))*VELOCITY;
+            sprite->sprite_clip = sprite_clips + (uint16_t)(Rand_One()*max_sprite_clips);
+            //sprite->time_next_frame = 0;
+            //sprite->sprite_key_frame_id = i%SPRITE_TYPE_MAX;
+            //sprite->idx_frame = 0;
+        }
+
+               
 
         fps_start = System_GetTicks();        
 
-
         do{
-            tick_t t0, t1, t2, t3, t4;
+            tick_t t0, t1, t2, t3;
 
             int x,y;
-            tick_t start;
-            tick_t end;
             Rect src_rect;
 
             t0 = System_GetTicks();
 
             Graphics_Begin();
 
-            start = System_GetTicks();
-
             //  draw tilemap
-
             dst_block.y= 0;
             src_rect.width=32;
             src_rect.height=32;
@@ -195,8 +285,9 @@ int main(void){
                 dst_block.y += TILE_HEIGHT;
             }
 
-            for(i=0; i < max_sprites; i++){
-                Rect *frame = sprites[i].sframe[sprites[i].current_sframe];
+            for(i=0; i < MAX_SPRITES; i++){
+                SpriteClip *sprite_clip = sprites[i].sprite_clip;
+                Rect *frame = sprite_clip->sframe[sprites[i].current_sframe];
                 
                 if(frame != NULL){
                     Graphics_PutSprite(
@@ -208,10 +299,9 @@ int main(void){
                 }
             }
 
-            t1 = System_GetTicks();
+            
 
-
-            FntMono_DrawText(
+            /*FntMono_DrawText(
                 0
                 ,0
                 ,0
@@ -227,18 +317,17 @@ int main(void){
                 ,System_TicksToMS(present_ticks)
                 ,System_TicksToMS(font_ticks)
 
-            );  
+            );  */
 
-            t2 = System_GetTicks();
+            t1 = System_GetTicks();
 
             Graphics_Update();
 
-            t3 = System_GetTicks();
-
+            t2 = System_GetTicks();
 
             Graphics_End();
 
-            t4 = System_GetTicks();
+            t3 = System_GetTicks();
 
             /* One complete frame */
             fps_frames++;
@@ -257,10 +346,13 @@ int main(void){
        
             }
 
-            clear_and_queue_ticks = t1 - t0;
-            render_ticks = t2 - t1;
-            present_ticks = t3 - t2;
-            font_ticks = t4 - t3;
+            /* Accumulate measurements */
+            profile.clear_queue_ticks += (uint32_t)(t1 - t0);
+            profile.render_ticks      += (uint32_t)(t2 - t1);
+            profile.present_ticks     += (uint32_t)(t3 - t2);
+            profile.frame_ticks       += (uint32_t)(t3 - t0);
+            profile.frames++;
+            
          
 
             Input_Update();
@@ -279,5 +371,27 @@ int main(void){
     Graphics_DeInit();
     System_DeInit();
     Memory_DumpLeaks();
+
+    if(profile.frames > 0){
+
+        uint32_t avg_clear;
+        uint32_t avg_render;
+        uint32_t avg_present;
+        uint32_t avg_frame;
+
+        avg_clear = profile.clear_queue_ticks / profile.frames;
+        avg_render = profile.render_ticks / profile.frames;
+        avg_present = profile.present_ticks / profile.frames;
+        avg_frame = profile.frame_ticks / profile.frames;
+
+        printf("\nINVADER - MODE X PROFILE\n");
+        printf("------------------------\n");
+        printf("Frames: %lu\n", profile.frames);
+        printf("Clear + Queue: %lu ms\n", System_TicksToMS(avg_clear));
+        printf("Render:        %lu ms\n", System_TicksToMS(avg_render));
+        printf("Present:       %lu ms\n", System_TicksToMS(avg_present));
+        printf("Frame:         %lu ms\n", System_TicksToMS(avg_frame));
+        printf("Estimated FPS: %lu\n",avg_frame ? PIT_FREQUENCY / avg_frame : 0UL);
+    }    
     return 0;
 }

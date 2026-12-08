@@ -4,6 +4,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <alloc.h>
+#include <math.h>
 
 #include "BASE\TYPES.H"
 #include "BASE\COMMON.H"
@@ -18,3 +19,4 @@
 #include "BASE\LOG.H"
 #include "BASE\POINT.H"
 #include "BASE\SYSTEM.H"
+#include "BASE\RAND.H"

@@ -9,7 +9,8 @@
 typedef enum ModeXCommandType {
     MODEX_COMMAND_PIXEL,
     MODEX_COMMAND_BLOCK,
-    MODEX_COMMAND_SPRITE
+    MODEX_COMMAND_SPRITE,
+    MODEX_COMMAND_GLYPH,
 } ModeXCommandType;
 
 typedef struct ModeXCommand {
