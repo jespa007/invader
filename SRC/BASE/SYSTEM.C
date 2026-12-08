@@ -4,21 +4,47 @@
 #define PIT_MS_DIV  1193UL
 #define PIT_MS_RND  596UL
 
-tick_t System_GetTicks(){
+struct{
+    bool initialized;
+}g_system = {0};
 
-    uint32_t bios;
-    uint16_t pit;
-
-    do
-    {
-        bios = BIOS_GetTicks();
-        pit = PIT_Read();
+void        System_Init(){
+    if(g_system.initialized == true){
+        return;
     }
-    while (bios != BIOS_GetTicks());
 
-    return (bios << 16) | (65535u - pit);
+    PIT_InstallIRQ0();
+
+    g_system.initialized = true;
+
 }
 
+tick_t System_GetTicks(void){
+
+    return PIT_GetClock();
+}
+
+
 uint32_t System_TicksToMS(uint32_t _ticks){
-    return (_ticks + PIT_MS_RND) / PIT_MS_DIV;
+
+    uint32_t seconds;
+    uint32_t remainder;
+
+    seconds = _ticks / PIT_FREQUENCY;
+
+    remainder = _ticks % PIT_FREQUENCY;
+
+    return seconds * 1000UL +
+           (remainder * 1000UL +
+            PIT_FREQUENCY / 2UL) / PIT_FREQUENCY;
+}
+
+void        System_DeInit(){
+    if(g_system.initialized == false){
+        return;
+    }
+
+    g_system.initialized = false;
+
+    PIT_RemoveIRQ0();
 }

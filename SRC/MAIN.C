@@ -126,6 +126,7 @@ int main(void){
     surface_sprites = Surface_NewFromRaw("GFX\\SPRITES1.RAW", SPRITE_IMAGE_WIDTH, SPRITE_IMAGE_HEIGHT);
 
 
+    System_Init();
     Graphics_Init(SCREEN_WIDTH, SCREEN_HEIGHT);
     Keyboard_Init();
 
@@ -147,12 +148,28 @@ int main(void){
 
         int max_sprites = sizeof(sprites)/sizeof(Sprite);
 
+        tick_t fps_start;
+        tick_t fps_now;
+
+        uint32_t fps_frames = 0;
+        uint32_t fps_value = 0;
+        tick_t clear_and_queue_ticks = 0;
+        tick_t render_ticks = 0;
+        tick_t present_ticks = 0;
+        tick_t font_ticks = 0;        
+
+        fps_start = System_GetTicks();        
+
 
         do{
+            tick_t t0, t1, t2, t3, t4;
+
             int x,y;
             tick_t start;
             tick_t end;
             Rect src_rect;
+
+            t0 = System_GetTicks();
 
             Graphics_Begin();
 
@@ -191,23 +208,59 @@ int main(void){
                 }
             }
 
+            t1 = System_GetTicks();
+
+
+            FntMono_DrawText(
+                0
+                ,0
+                ,0
+                ,0
+                ,"FPS: %lu\n"
+                 "CQT: %lu\n"
+                 "RT : %lu\n"
+                 "PRT:%lu\n"
+                 "FNT:%lu\n"
+                ,fps_value
+                ,System_TicksToMS(clear_and_queue_ticks)
+                ,System_TicksToMS(render_ticks)
+                ,System_TicksToMS(present_ticks)
+                ,System_TicksToMS(font_ticks)
+
+            );  
+
+            t2 = System_GetTicks();
 
             Graphics_Update();
 
-            end = System_GetTicks();
-            FntMono_DrawText(
-                0
-                ,200-10
-                ,0
-                ,0
-                ,"FPS %.02f"
-                ,1000.0f/(System_TicksToMS(end-start))
-            );   
+            t3 = System_GetTicks();
+
 
             Graphics_End();
 
-            
+            t4 = System_GetTicks();
 
+            /* One complete frame */
+            fps_frames++;
+
+            fps_now = System_GetTicks();
+
+            if((uint32_t)(fps_now - fps_start) >= PIT_FREQUENCY){
+
+                uint32_t elapsed;
+         
+
+                elapsed = fps_now - fps_start;
+                fps_value = (fps_frames * PIT_FREQUENCY) / elapsed;
+                fps_frames = 0;
+                fps_start = fps_now;
+       
+            }
+
+            clear_and_queue_ticks = t1 - t0;
+            render_ticks = t2 - t1;
+            present_ticks = t3 - t2;
+            font_ticks = t4 - t3;
          
 
             Input_Update();
@@ -224,6 +277,7 @@ int main(void){
     Surface_Delete(surface_sprites);
     Keyboard_DeInit();
     Graphics_DeInit();
+    System_DeInit();
     Memory_DumpLeaks();
     return 0;
 }
