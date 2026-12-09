@@ -151,40 +151,111 @@ static void ModeX_DrawCommandPlane(
     uint16_t _page_offset
 ){
     SurfaceMemoryView view;
-    uint16_t row, col, first, count;
-    uint32_t source_offset, destination_offset;
+
+    uint16_t row;
+    uint16_t col;
+    uint16_t first;
+    uint16_t count;
+    uint16_t height;
+
+    uint32_t source_offset;
+    uint32_t destination_offset;
+
     const uint8_t far *src;
     uint8_t far *dst;
+
     uint8_t color;
 
-    if(!Surface_GetMemoryView(_command->surface, &view)) {
+    if(!Surface_GetMemoryView(_command->surface, &view)){
         return;
     }
 
-    first = (uint16_t)((_plane - (_command->dst_rect.x & 3)) & 3);
-    if(first >= _command->src_rect.width) return;
-    count = (uint16_t)((_command->src_rect.width - first + 3) / 4);
+    /*
+     * Find the first source column belonging
+     * to the selected destination VGA plane.
+     */
+    first = (uint16_t)(
+        (_plane - (_command->dst_rect.x & 3)) & 3
+    );
 
-    for(row = 0; row < _command->src_rect.height; ++row){
-        source_offset = (uint32_t)(_command->src_rect.y + row) * view.pitch + (uint16_t)_command->src_rect.x + first;
-        destination_offset = (uint32_t)_page_offset + (uint32_t)(_command->dst_rect.y + row) * MODEX_PITCH + ((uint16_t)(_command->dst_rect.x + first) >> 2);
-        src = view.pixels + source_offset;
-        dst = (uint8_t far *)MK_FP(VIDEO_SEGMENT, (uint16_t)destination_offset);
+    if(first >= _command->src_rect.width){
+        return;
+    }
 
-        if(_command->type == MODEX_COMMAND_BLOCK){
+    /*
+     * Number of pixels per row for this plane.
+     */
+    count = (uint16_t)(
+        (_command->src_rect.width - first + 3) / 4 
+    );
+    
+    height = _command->src_rect.height;
+
+    /*
+     * Calculate initial addresses once.
+     */
+    source_offset = (uint32_t)_command->src_rect.y * view.pitch
+        + (uint16_t)_command->src_rect.x
+        + first;
+
+    destination_offset =
+        (uint32_t)_page_offset
+        + (uint32_t)_command->dst_rect.y * MODEX_PITCH
+        + ((uint16_t)(_command->dst_rect.x + first) >> 2);
+
+    /*
+     * Opaque blocks.
+     */
+    if(_command->type == MODEX_COMMAND_BLOCK){
+
+        for(row = 0; row < height; ++row){
+
+            src = view.pixels + source_offset;
+
+            dst = (uint8_t far *)MK_FP(
+                VIDEO_SEGMENT,
+                (uint16_t)destination_offset
+            );
+
             for(col = 0; col < count; ++col){
                 *dst++ = *src;
                 src += 4;
             }
-        }else{
+
+            source_offset += view.pitch;
+            destination_offset += MODEX_PITCH;
+        }
+
+    }else{
+
+        /*
+         * Transparent sprites.
+         */
+        uint8_t transparent_color = _command->transparent_color;
+
+        for(row = 0; row < height; ++row){
+
+            src = view.pixels + source_offset;
+
+            dst = (uint8_t far *)MK_FP(
+                VIDEO_SEGMENT,
+                (uint16_t)destination_offset
+            );
+
             for(col = 0; col < count; ++col){
+
                 color = *src;
-                if(color != _command->transparent_color) {
+
+                if(color != transparent_color){
                     *dst = color;
                 }
+
                 ++dst;
                 src += 4;
             }
+
+            source_offset += view.pitch;
+            destination_offset += MODEX_PITCH;
         }
     }
 }

@@ -14,6 +14,7 @@ void        System_Init(){
     }
 
     PIT_InstallIRQ0();
+    Rand_Init();
 
     g_system.initialized = true;
 

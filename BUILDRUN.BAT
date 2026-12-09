@@ -2,7 +2,7 @@
 CALL BUILD.BAT
 if errorlevel 1 GOTO error
 cd BIN
-INVADER
+INV_D
 cd ..
 
 :error

@@ -4,6 +4,8 @@
 
 #define MAX_SPRITES                 100
 #define VELOCITY		            5
+#define WITH_SPRITES                true
+#define SPRITES_WITH_TRANSPARENCY   true
 
 #define SPRITE_IMAGE_WIDTH         320
 #define SPRITE_IMAGE_HEIGHT        200
@@ -246,7 +248,7 @@ int main(void){
             sprite->position.y = Rand_One()*SCREEN_HEIGHT;
             sprite->delta.x = cos(DEG2RAD(Rand_One()*360.0f))*VELOCITY;
             sprite->delta.y = sin(DEG2RAD(Rand_One()*360.0f))*VELOCITY;
-            sprite->sprite_clip = sprite_clips + (uint16_t)(Rand_One()*max_sprite_clips);
+            sprite->sprite_clip = &sprite_clips[Rand_Range(max_sprite_clips)];
             //sprite->time_next_frame = 0;
             //sprite->sprite_key_frame_id = i%SPRITE_TYPE_MAX;
             //sprite->idx_frame = 0;
@@ -285,17 +287,30 @@ int main(void){
                 dst_block.y += TILE_HEIGHT;
             }
 
-            for(i=0; i < MAX_SPRITES; i++){
-                SpriteClip *sprite_clip = sprites[i].sprite_clip;
-                Rect *frame = sprite_clip->sframe[sprites[i].current_sframe];
-                
-                if(frame != NULL){
-                    Graphics_PutSprite(
-                        sprites[i].position,
-                        *frame,
-                        surface_sprites,
-                        SPRITE_COLOR_KEY
-                    );
+            if(WITH_SPRITES){
+                for(i=0; i < MAX_SPRITES; i++){
+                    SpriteClip *sprite_clip = sprites[i].sprite_clip;
+                    Rect *    frame = sprite_clip->sframe[sprites[i].current_sframe];
+                                                    
+                    if(frame != NULL){
+                        Point position = sprites[i].position;
+                        position.x -= (frame->width>>1);
+                        position.y -= (frame->height>>1);
+                        if(SPRITES_WITH_TRANSPARENCY){
+                            Graphics_PutSprite(
+                                position,
+                                *frame,
+                                surface_sprites,
+                                SPRITE_COLOR_KEY
+                            );
+                        }else{
+                            Graphics_PutBlock(
+                                position,
+                                *frame,
+                                surface_sprites
+                            );
+                        }
+                    }
                 }
             }
 

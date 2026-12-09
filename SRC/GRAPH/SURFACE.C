@@ -24,6 +24,23 @@ typedef struct
 } SurfaceData;
 
 
+static uint8_t far *Surface_OffsetPointer(
+    const uint8_t far *_base,
+    uint32_t _offset
+){
+    uint32_t address;
+
+    address =
+        ((uint32_t)FP_SEG(_base) << 4)
+        + (uint32_t)FP_OFF(_base)
+        + _offset;
+
+    return (uint8_t far *)MK_FP(
+        (uint16_t)(address >> 4),
+        (uint16_t)(address & 0x0F)
+    );
+}
+
 
 Surface  * Surface_New( uint16_t _width, uint16_t _height){
     Surface * surface = NULL;
@@ -571,7 +588,7 @@ bool Surface_BlitInternal(
             _x,
             _y,
             _src,
-            _src_rect,
+            &src_rect,
             _color_key
         );
 
@@ -581,7 +598,7 @@ bool Surface_BlitInternal(
                _x,
                _y,
                 _src,
-                _src_rect,
+                &src_rect,
                 _color_key
             );
             break;
@@ -600,7 +617,7 @@ bool Surface_Blit(
     const Surface * _src,
     const Rect * _src_rect
 ){
-    Surface_BlitInternal(
+    return Surface_BlitInternal(
         _this,
         _x,
         _y,
@@ -618,7 +635,7 @@ bool Surface_BlitColorKey(
     const Rect * _src_rect,
     uint8_t _color_key
 ){
-   Surface_BlitInternal(
+   return Surface_BlitInternal(
         _this,
         _x,
         _y,
