@@ -20,3 +20,4 @@
 #include "BASE\POINT.H"
 #include "BASE\SYSTEM.H"
 #include "BASE\RAND.H"
+#include "BASE\CSTR.H"

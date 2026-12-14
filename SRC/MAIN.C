@@ -4,8 +4,7 @@
 
 #define MAX_SPRITES                 100
 #define VELOCITY		            5
-#define WITH_SPRITES                true
-#define SPRITES_WITH_TRANSPARENCY   true
+
 
 #define SPRITE_IMAGE_WIDTH         320
 #define SPRITE_IMAGE_HEIGHT        200
@@ -69,7 +68,9 @@ static Rect sframes[SFRAMES_8X8_MAX+SFRAMES_16X16_MAX+SFRAMES_32X32_MAX+SFRAMES_
 
 
 
-int main(void){
+int main(int _argc, char * _argv[] ){
+    bool with_sprites = true;
+    bool with_transparency = true;
     Buffer *palette = NULL;
     Surface *surface_tileset = NULL;
     Surface *surface_sprites = NULL;
@@ -89,6 +90,14 @@ int main(void){
     
     Point dst_block = {10, 10};
     int i = 0;
+
+    for(i = 0; i < _argc; i++){
+        if(STRCMP(_argv[i],==,"--no-sprites")){
+            with_sprites = false;
+        }else if(STRCMP(_argv[i],==,"--no-transparency")){
+            with_transparency = false;
+        }
+    }
    
     // load sprites 
     rect_it = sframes;
@@ -287,7 +296,7 @@ int main(void){
                 dst_block.y += TILE_HEIGHT;
             }
 
-            if(WITH_SPRITES){
+            if(with_sprites == true){
                 for(i=0; i < MAX_SPRITES; i++){
                     SpriteClip *sprite_clip = sprites[i].sprite_clip;
                     Rect *    frame = sprite_clip->sframe[sprites[i].current_sframe];
@@ -296,7 +305,7 @@ int main(void){
                         Point position = sprites[i].position;
                         position.x -= (frame->width>>1);
                         position.y -= (frame->height>>1);
-                        if(SPRITES_WITH_TRANSPARENCY){
+                        if(with_transparency == true){
                             Graphics_PutSprite(
                                 position,
                                 *frame,
